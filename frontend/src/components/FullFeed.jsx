@@ -3,6 +3,21 @@ import { FullPollCard } from './FullPollCard';
 
 const CATEGORIES = ['All', 'Sport', 'Technology', 'Politics', 'Fun', 'Other'];
 
+async function requestPolls() {
+  const response = await fetch('/api/polls', {
+    headers: {
+      Authorization: `Bearer ${sessionStorage.getItem('poll-token')}`,
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error('Failed to load polls.');
+  }
+
+  const data = await response.json();
+  return Array.isArray(data) ? data : [];
+}
+
 export function FullFeed({ onNavigate, onVoteCast, userId }) {
   const [polls, setPolls] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState('All');
@@ -12,18 +27,8 @@ export function FullFeed({ onNavigate, onVoteCast, userId }) {
 
   const fetchPolls = useCallback(async () => {
     try {
-      const response = await fetch('/api/polls', {
-        headers: {
-          Authorization: `Bearer ${sessionStorage.getItem('poll-token')}`,
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to load polls.');
-      }
-
-      const data = await response.json();
-      setPolls(Array.isArray(data) ? data : []);
+      const data = await requestPolls();
+      setPolls(data);
       setError('');
     } catch {
       setError('Could not load polls. Please try again.');
@@ -33,8 +38,31 @@ export function FullFeed({ onNavigate, onVoteCast, userId }) {
   }, []);
 
   useEffect(() => {
-    fetchPolls();
-  }, [fetchPolls]);
+    let active = true;
+
+    const loadPolls = async () => {
+      try {
+        const data = await requestPolls();
+        if (active) {
+          setPolls(data);
+          setError('');
+        }
+      } catch {
+        if (active) {
+          setError('Could not load polls. Please try again.');
+        }
+      } finally {
+        if (active) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    loadPolls();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleVote = async (pollId, optionIndices, bettedPoints) => {
     try {
