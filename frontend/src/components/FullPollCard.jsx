@@ -3,26 +3,40 @@ import { TimerAndProgress } from './TimerAndProgress';
 
 export function FullPollCard({ poll, onVote, onDelete, onBoosted, userId, onPollFinished }) {
   const existingVote = poll.votes && poll.votes.length > 0 ? poll.votes[0] : null;
-  const [selectedOptions, setSelectedOptions] = useState(existingVote ? existingVote.optionIndices : []);
-  const [bet, setBet] = useState(existingVote ? existingVote.bettedPoints : 0);
-  const [hasVoted, setHasVoted] = useState(!!existingVote);
+  const [selectedOptions, setSelectedOptions] = useState(
+    () => (existingVote ? existingVote.optionIndices : [])
+  );
+  const [bet, setBet] = useState(() => (existingVote ? existingVote.bettedPoints : 0));
+  const [votedLocally, setVotedLocally] = useState(false);
   const [isVoting, setIsVoting] = useState(false);
-  const [isBoosted, setIsBoosted] = useState(!!poll.isBoosted);
+  const [boostedLocally, setBoostedLocally] = useState(false);
   const [isBoosting, setIsBoosting] = useState(false);
 
   const [showComments, setShowComments] = useState(false);
-  const [comments, setComments] = useState(poll.comments || []);
+  const [extraComments, setExtraComments] = useState([]);
   const [commentText, setCommentText] = useState('');
   const [isSubmittingComment, setIsSubmittingComment] = useState(false);
 
-  useEffect(() => {
-    const currentVote = poll.votes && poll.votes.length > 0 ? poll.votes[0] : null;
-    setSelectedOptions(currentVote ? currentVote.optionIndices : []);
-    setBet(currentVote ? currentVote.bettedPoints : 0);
-    setHasVoted(!!currentVote);
-    setIsBoosted(!!poll.isBoosted);
-    setComments(poll.comments || []);
-  }, [poll]);
+  const [isClosed, setIsClosed] = useState(
+    () => Date.now() >= new Date(poll.closingTime).getTime()
+  );
+
+  const hasVoted = Boolean(existingVote) || votedLocally;
+  const displayedOptions = existingVote ? existingVote.optionIndices : selectedOptions;
+  const displayedBet = existingVote ? existingVote.bettedPoints : bet;
+  const isBoosted = Boolean(poll.isBoosted) || boostedLocally;
+
+  const pollComments = poll.comments || [];
+  const comments = [
+    ...pollComments,
+    ...extraComments.filter(
+      (extra) => !pollComments.some(
+        (existing) => existing.authorName === extra.authorName
+          && existing.content === extra.content
+          && existing.createdAt === extra.createdAt
+      )
+    ),
+  ];
 
   const handleBoost = async () => {
     if (isClosed || isBoosted || isBoosting || poll.isDailyChallenge) return;
@@ -42,7 +56,7 @@ export function FullPollCard({ poll, onVote, onDelete, onBoosted, userId, onPoll
         return;
       }
 
-      setIsBoosted(true);
+      setBoostedLocally(true);
       if (onBoosted) onBoosted();
     } catch {
       alert('Error boosting poll.');
@@ -53,16 +67,16 @@ export function FullPollCard({ poll, onVote, onDelete, onBoosted, userId, onPoll
 
   const handleAddComment = async (e) => {
     e.preventDefault();
-    
-    if (!commentText.trim()) 
+
+    if (!commentText.trim())
       return;
 
     setIsSubmittingComment(true);
-    
+
     try {
       const response = await fetch(`/api/polls/${poll.id}/comments`, {
         method: 'POST',
-        headers: { 
+        headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${sessionStorage.getItem('poll-token')}`
         },
@@ -76,32 +90,28 @@ export function FullPollCard({ poll, onVote, onDelete, onBoosted, userId, onPoll
       }
 
       const newComment = await response.json();
-      setComments((prev) => [...prev, newComment]);
+      setExtraComments((prev) => [...prev, newComment]);
       setCommentText('');
-    } catch (error) {
+    } catch {
       alert('Error submitting comment.');
     } finally {
       setIsSubmittingComment(false);
     }
   };
-  
-  const [isClosed, setIsClosed] = useState(
-    new Date().getTime() >= new Date(poll.closingTime).getTime()
-  );
 
   useEffect(() => {
     if (isClosed) return;
-    
+
     const interval = setInterval(() => {
-      if (new Date().getTime() >= new Date(poll.closingTime).getTime()) {
+      if (Date.now() >= new Date(poll.closingTime).getTime()) {
         setIsClosed(true);
         clearInterval(interval);
-        
-        if (onPollFinished) 
+
+        if (onPollFinished)
           onPollFinished();
       }
     }, 1000);
-    
+
     return () => clearInterval(interval);
   }, [poll.closingTime, isClosed, onPollFinished]);
 
@@ -109,14 +119,14 @@ export function FullPollCard({ poll, onVote, onDelete, onBoosted, userId, onPoll
 
   let isWinner = false;
   if (poll.isResolved && hasVoted) {
-    isWinner = selectedOptions.some(idx => poll.winningOptions.includes(idx));
+    isWinner = displayedOptions.some((idx) => poll.winningOptions.includes(idx));
   }
 
   const toggleOption = (index) => {
     if (isLocked) return;
     if (poll.allowMultiple) {
-      setSelectedOptions(prev => 
-        prev.includes(index) ? prev.filter(i => i !== index) : [...prev, index]
+      setSelectedOptions((prev) =>
+        prev.includes(index) ? prev.filter((i) => i !== index) : [...prev, index]
       );
     } else {
       setSelectedOptions([index]);
@@ -125,11 +135,11 @@ export function FullPollCard({ poll, onVote, onDelete, onBoosted, userId, onPoll
 
   const submitVote = async () => {
     setIsVoting(true);
-    const success = await onVote(poll.id, selectedOptions, bet);
-    
-    if (success) 
-      setHasVoted(true);
-      
+    const success = await onVote(poll.id, displayedOptions, displayedBet);
+
+    if (success)
+      setVotedLocally(true);
+
     setIsVoting(false);
   };
 
@@ -140,7 +150,7 @@ export function FullPollCard({ poll, onVote, onDelete, onBoosted, userId, onPoll
       : '1px solid var(--border)';
 
   return (
-    <div style={{ border: cardBorder, borderRadius: '8px', padding: '24px', marginBottom: '24px', background: 'var(--bg)', textAlign: 'left', position: 'relative' }}>      
+    <div style={{ border: cardBorder, borderRadius: '8px', padding: '24px', marginBottom: '24px', background: 'var(--bg)', textAlign: 'left', position: 'relative' }}>
       {poll.creatorId === userId && (
         <button
           onClick={() => onDelete(poll.id)}
@@ -164,60 +174,60 @@ export function FullPollCard({ poll, onVote, onDelete, onBoosted, userId, onPoll
           )}
         </div>
       )}
-      
+
       <h2 style={{ marginTop: 0, paddingRight: '80px' }}>{poll.question}</h2>
       <p style={{ fontSize: '14px', color: 'var(--text)' }}>Category: {poll.category}</p>
-      
+
       <TimerAndProgress createdAt={poll.createdAt} closingTime={poll.closingTime} />
-      
+
       <div style={{ fontSize: '13px', color: 'var(--text)', marginBottom: '15px' }}>
         Total votes: <strong>{poll.totalVotesCount ?? 0}</strong>
       </div>
-      
+
       <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', margin: '20px 0' }}>
         {poll.options.map((opt, index) => {
-          if (isLocked && !selectedOptions.includes(index)) return null;
+          if (isLocked && !displayedOptions.includes(index)) return null;
 
           return (
-            <label 
-              key={index} 
+            <label
+              key={index}
               style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: isLocked ? 'default' : 'pointer' }}
             >
-              <input 
-                type={poll.allowMultiple ? "checkbox" : "radio"} 
-                checked={selectedOptions.includes(index)}
-                onChange={() => toggleOption(index)} 
+              <input
+                type={poll.allowMultiple ? 'checkbox' : 'radio'}
+                checked={displayedOptions.includes(index)}
+                onChange={() => toggleOption(index)}
                 disabled={isLocked}
               />
               {opt.text || opt}
             </label>
           );
         })}
-        {isLocked && selectedOptions.length === 0 && (
+        {isLocked && displayedOptions.length === 0 && (
           <p style={{ color: 'var(--text)', fontStyle: 'italic', margin: 0 }}>You have not voted in this poll.</p>
         )}
       </div>
 
       <div style={{ display: 'flex', gap: '15px', alignItems: 'center', flexWrap: 'wrap' }}>
-        <input 
-          type="number" 
-          min="0" 
-          placeholder="Betted points (0)" 
-          value={bet}
+        <input
+          type="number"
+          min="0"
+          placeholder="Betted points (0)"
+          value={displayedBet}
           onChange={(e) => setBet(Math.max(0, parseInt(e.target.value) || 0))}
           style={{ padding: '8px', width: '150px' }}
           disabled={isLocked}
         />
-        <button 
+        <button
           onClick={submitVote}
-          disabled={selectedOptions.length === 0 || isLocked || isVoting}
-          style={{ 
-            padding: '8px 24px', 
-            background: (selectedOptions.length === 0 || isLocked) ? 'var(--border)' : 'var(--accent)', 
-            color: (selectedOptions.length === 0 || isLocked) ? 'var(--text)' : '#fff', 
-            border: 'none', 
-            borderRadius: '4px', 
-            cursor: (selectedOptions.length === 0 || isLocked) ? 'not-allowed' : 'pointer' 
+          disabled={displayedOptions.length === 0 || isLocked || isVoting}
+          style={{
+            padding: '8px 24px',
+            background: (displayedOptions.length === 0 || isLocked) ? 'var(--border)' : 'var(--accent)',
+            color: (displayedOptions.length === 0 || isLocked) ? 'var(--text)' : '#fff',
+            border: 'none',
+            borderRadius: '4px',
+            cursor: (displayedOptions.length === 0 || isLocked) ? 'not-allowed' : 'pointer'
           }}
         >
           {hasVoted ? 'Vote accepted' : 'Vote'}
@@ -249,19 +259,19 @@ export function FullPollCard({ poll, onVote, onDelete, onBoosted, userId, onPoll
       )}
 
       {poll.isResolved && hasVoted && (
-        <div style={{ 
-          marginTop: '20px', 
-          padding: '12px', 
-          borderRadius: '6px', 
-          background: isWinner ? '#dcfce7' : '#fee2e2', 
-          color: isWinner ? '#166534' : '#991b1b', 
-          fontWeight: 'bold', 
+        <div style={{
+          marginTop: '20px',
+          padding: '12px',
+          borderRadius: '6px',
+          background: isWinner ? '#dcfce7' : '#fee2e2',
+          color: isWinner ? '#166534' : '#991b1b',
+          fontWeight: 'bold',
           textAlign: 'center',
           border: `1px solid ${isWinner ? '#bbf7d0' : '#fecaca'}`
         }}>
-          {isWinner 
-            ? `Correct! Your answer won. You have won ${Math.floor(bet * (poll.isDailyChallenge ? 2.0 : (poll.votes[0]?.isEarlyBird ? 1.5 : 1.0)))}${poll.votes[0]?.isEarlyBird ? ' (1.5x Early Bird!)' : ''} points!` 
-            : `Incorrect. Your choice has lost. You have lost your betted points.`}
+          {isWinner
+            ? `Correct! Your answer won. You have won ${Math.floor(displayedBet * (poll.isDailyChallenge ? 2.0 : (poll.votes[0]?.isEarlyBird ? 1.5 : 1.0)))}${poll.votes[0]?.isEarlyBird ? ' (1.5x Early Bird!)' : ''} points!`
+            : 'Incorrect. Your choice has lost. You have lost your betted points.'}
         </div>
       )}
 

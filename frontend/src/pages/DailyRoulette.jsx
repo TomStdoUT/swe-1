@@ -43,7 +43,7 @@ export function DailyRoulette({ onBack, onSpinSuccess }) {
   const [isSpinning, setIsSpinning] = useState(false);
   const [resultBanner, setResultBanner] = useState(null);
   const [error, setError] = useState('');
-  const [countdownText, setCountdownText] = useState('');
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const spinTimeoutRef = useRef(null);
 
   useEffect(() => {
@@ -66,6 +66,7 @@ export function DailyRoulette({ onBack, onSpinSuccess }) {
         const data = await res.json();
         if (active) {
           setStatus(data);
+          setNowMs(Date.now());
           setError('');
         }
       } catch {
@@ -79,30 +80,36 @@ export function DailyRoulette({ onBack, onSpinSuccess }) {
     };
   }, []);
 
+  const nextSpinAvailableAtUtc = status?.nextSpinAvailableAtUtc;
+  const canSpin = status?.canSpin;
+
   useEffect(() => {
-    if (!status?.nextSpinAvailableAtUtc || status.canSpin) {
-      setCountdownText('');
+    if (!nextSpinAvailableAtUtc || canSpin) {
       return;
     }
 
-    const updateTimer = () => {
-      const remainingMs = new Date(status.nextSpinAvailableAtUtc).getTime() - Date.now();
-      if (remainingMs <= 0) {
-        setCountdownText('');
+    const timer = setInterval(() => {
+      const current = Date.now();
+      setNowMs(current);
+      if (new Date(nextSpinAvailableAtUtc).getTime() <= current) {
         setStatus((prev) => (prev ? { ...prev, canSpin: true, nextSpinAvailableAtUtc: null } : prev));
-        return;
       }
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [nextSpinAvailableAtUtc, canSpin]);
+
+  let countdownText = '';
+  if (nextSpinAvailableAtUtc && !canSpin) {
+    const remainingMs = new Date(nextSpinAvailableAtUtc).getTime() - nowMs;
+    if (remainingMs > 0) {
       const totalSec = Math.floor(remainingMs / 1000);
       const hrs = Math.floor(totalSec / 3600);
       const mins = Math.floor((totalSec % 3600) / 60);
       const secs = totalSec % 60;
-      setCountdownText(`${hrs}h ${mins}m ${secs}s`);
-    };
-
-    updateTimer();
-    const timer = setInterval(updateTimer, 1000);
-    return () => clearInterval(timer);
-  }, [status]);
+      countdownText = `${hrs}h ${mins}m ${secs}s`;
+    }
+  }
 
   const segments = status?.wheelSegments ?? [];
   const segmentAngle = segments.length > 0 ? 360 / segments.length : 0;
@@ -147,6 +154,7 @@ export function DailyRoulette({ onBack, onSpinSuccess }) {
       spinTimeoutRef.current = setTimeout(() => {
         spinTimeoutRef.current = null;
         setIsSpinning(false);
+        setNowMs(Date.now());
         setResultBanner(`+${data.awardedPoints} pts`);
         setStatus((prev) => ({
           ...(prev || {}),

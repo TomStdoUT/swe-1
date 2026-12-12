@@ -40,7 +40,6 @@ function App() {
   useEffect(() => {
     const token = sessionStorage.getItem('poll-token');
     if (!token) {
-      setRestoring(false);
       return;
     }
 

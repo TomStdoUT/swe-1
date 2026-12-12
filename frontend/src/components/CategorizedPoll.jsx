@@ -80,7 +80,7 @@ export function CategorizedPoll({ onPollCreated, userPoints }) {
       setDurMins(0);
       setDurSecs(0);
       setAllowMultiple(false);
-    } catch (error) {
+    } catch {
       alert('Could not connect to backend server.');
     } finally {
       setIsSubmitting(false);
