@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { TimerAndProgress } from './TimerAndProgress';
 
-export function FullPollCard({ poll, onVote, onDelete, onBoosted, userId, onPollFinished }) {
+export function FullPollCard({ poll, onVote, onDelete, onBoosted, userId, onPollFinished, onSelectTag }) {
   const existingVote = poll.votes && poll.votes.length > 0 ? poll.votes[0] : null;
   const [selectedOptions, setSelectedOptions] = useState(
     () => (existingVote ? existingVote.optionIndices : [])
@@ -177,6 +177,28 @@ export function FullPollCard({ poll, onVote, onDelete, onBoosted, userId, onPoll
 
       <h2 style={{ marginTop: 0, paddingRight: '80px' }}>{poll.question}</h2>
       <p style={{ fontSize: '14px', color: 'var(--text)' }}>Category: {poll.category}</p>
+      {Array.isArray(poll.tags) && poll.tags.length > 0 && (
+        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '12px' }}>
+          {poll.tags.map((tag) => (
+            <button
+              key={tag}
+              type="button"
+              onClick={() => onSelectTag && onSelectTag(tag)}
+              style={{
+                fontSize: '12px',
+                padding: '3px 8px',
+                borderRadius: '999px',
+                border: '1px solid var(--border)',
+                background: 'var(--code-bg)',
+                color: 'var(--text-h)',
+                cursor: onSelectTag ? 'pointer' : 'default',
+              }}
+            >
+              #{tag}
+            </button>
+          ))}
+        </div>
+      )}
 
       <TimerAndProgress createdAt={poll.createdAt} closingTime={poll.closingTime} />
 

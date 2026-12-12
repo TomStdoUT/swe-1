@@ -23,12 +23,12 @@ namespace PollSystem.Services
             _unitOfWork = unitOfWork;
         }
 
-        public async Task<IEnumerable<PollFeedDto>> GetFeedForUserAsync(string? username)
+        public async Task<IEnumerable<PollFeedDto>> GetFeedForUserAsync(string? username, string? tag = null)
         {
             var user = await _userRepo.FindByUsernameAsync(username);
             var activeUserId = user?.Id ?? GenerateDeterministicId(username);
 
-            var polls = await _pollRepo.GetAllAsync();
+            var polls = await _pollRepo.GetAllAsync(tag);
 
             return polls
             .OrderByDescending(p => p.IsBoosted && !p.IsClosed())

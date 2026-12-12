@@ -22,10 +22,10 @@ namespace PollSystem.Controllers
 
         [Authorize]
         [HttpGet]
-        public async Task<IActionResult> GetAllPolls()
+        public async Task<IActionResult> GetAllPolls([FromQuery] string? tag = null)
         {
             var username = User.FindFirstValue(ClaimTypes.Name);
-            var feed = await _pollService.GetFeedForUserAsync(username);
+            var feed = await _pollService.GetFeedForUserAsync(username, tag);
             return Ok(feed);
         }
 
