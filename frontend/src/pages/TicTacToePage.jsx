@@ -23,10 +23,12 @@ async function apiRequest(path, options = {}) {
 
   const text = await response.text();
   let data = null;
-  try {
-    data = text ? JSON.parse(text) : null;
-  } catch {
-    data = null;
+  if (text) {
+    try {
+      data = JSON.parse(text);
+    } catch {
+      data = null;
+    }
   }
 
   if (!response.ok) {
@@ -56,26 +58,30 @@ export function TicTacToePage({ onPointsChange }) {
     }
   }, []);
 
-  const loadActiveGame = useCallback(
-    async (isInitial = false) => {
-      if (isInitial) setLoading(true);
-      setError("");
+  useEffect(() => {
+    let cancelled = false;
+
+    async function fetchInitialGame() {
       try {
         const active = await apiRequest("/api/tictactoe/active");
+        if (cancelled) return;
         setGame(active);
         syncBalance(active);
+        setError("");
       } catch (err) {
+        if (cancelled) return;
         setError(err.message || "Failed to load game.");
       } finally {
-        if (isInitial) setLoading(false);
+        if (!cancelled) setLoading(false);
       }
-    },
-    [syncBalance]
-  );
+    }
 
-  useEffect(() => {
-    loadActiveGame(true);
-  }, [loadActiveGame]);
+    fetchInitialGame();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [syncBalance]);
 
   const handleStartGame = async () => {
     setSubmitting(true);
