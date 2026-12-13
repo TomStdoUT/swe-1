@@ -6,6 +6,7 @@ import { Login } from './pages/Login';
 import { PublicProfiles } from './pages/PublicProfiles';
 import { FollowingFeed } from './pages/FollowingFeed';
 import { DailyRoulette } from './pages/DailyRoulette';
+import TicTacToePage from './pages/TicTacToePage';
 import './App.css';
 
 function App() {
@@ -94,6 +95,9 @@ function App() {
         <button type="button" onClick={() => setCurrentView('roulette')}>
           Daily Roulette
         </button>
+        <button type="button" onClick={() => setCurrentView('tictactoe')}>
+          Tic-Tac-Toe
+        </button>
         <button
           type="button"
           onClick={() => {
@@ -149,6 +153,23 @@ function App() {
             setRefreshTrigger((prev) => prev + 1);
           }}
         />
+      ) : currentView === 'tictactoe' ? (
+        <div>
+          <div style={{ maxWidth: '576px', margin: '16px auto 0', padding: '0 24px', textAlign: 'right' }}>
+            <button
+              type="button"
+              onClick={() => setCurrentView('creator')}
+              style={{ padding: '8px 16px', borderRadius: '20px', cursor: 'pointer' }}
+            >
+              Back
+            </button>
+          </div>
+          <TicTacToePage
+            onPointsChange={(newBalance) => {
+              setUserPoints(newBalance);
+            }}
+          />
+        </div>
       ) : currentView === 'creator' ? (
         <div style={{ display: 'flex', justifyContent: 'center', gap: '40px', padding: '20px', alignItems: 'flex-start' }}>
           <CategorizedPoll
