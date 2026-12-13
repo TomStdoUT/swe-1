@@ -191,6 +191,39 @@ namespace swe_1.Data.Migrations
                     b.ToTable("PollTags");
                 });
 
+            modelBuilder.Entity("PollSystem.Models.Entities.TicTacToeGame", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("BetAmount")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Board")
+                        .IsRequired()
+                        .HasMaxLength(9)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("CompletedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Status");
+
+                    b.ToTable("TicTacToeGames");
+                });
+
             modelBuilder.Entity("PollSystem.Models.Entities.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -352,6 +385,15 @@ namespace swe_1.Data.Migrations
                     b.HasOne("PollSystem.Models.Entities.Poll", null)
                         .WithMany("Tags")
                         .HasForeignKey("PollId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("PollSystem.Models.Entities.TicTacToeGame", b =>
+                {
+                    b.HasOne("PollSystem.Models.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

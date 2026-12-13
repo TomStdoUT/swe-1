@@ -18,6 +18,7 @@ namespace PollSystem.Data
         public DbSet<Comment> Comments => Set<Comment>();
         public DbSet<Notification> Notifications => Set<Notification>();
         public DbSet<DailyRouletteSpin> DailyRouletteSpins => Set<DailyRouletteSpin>();
+        public DbSet<TicTacToeGame> TicTacToeGames => Set<TicTacToeGame>();
 
         protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
         {
@@ -146,6 +147,17 @@ namespace PollSystem.Data
                 entity.HasOne<User>()
                     .WithMany()
                     .HasForeignKey(spin => spin.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<TicTacToeGame>(entity =>
+            {
+                entity.HasKey(game => game.Id);
+                entity.Property(game => game.Board).HasMaxLength(9).IsRequired();
+                entity.HasIndex(game => new { game.UserId, game.Status });
+                entity.HasOne<User>()
+                    .WithMany()
+                    .HasForeignKey(game => game.UserId)
                     .OnDelete(DeleteBehavior.Cascade);
             });
         }
