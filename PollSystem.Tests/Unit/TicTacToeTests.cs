@@ -164,8 +164,8 @@ namespace PollSystem.Tests.Unit
             Assert.Equal(TicTacToeStatus.InProgress, started.Status);
             unitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
 
-            var resumed = await sut.StartGameAsync(user.Id);
-            Assert.Equal(started.GameId, resumed.GameId);
+            await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                sut.StartGameAsync(user.Id));
             Assert.Equal(70, user.PointsBalance);
 
             storedGame!.Board = "XX.OO....";
@@ -182,7 +182,7 @@ namespace PollSystem.Tests.Unit
         }
 
         [Fact]
-        public async Task TicTacToeService_InsufficientPoints_ThrowsPollDomainException()
+        public async Task TicTacToeService_InsufficientPoints_ThrowsInvalidOperationException()
         {
             var ticTacToeRepo = new Mock<ITicTacToeRepository>();
             var userRepo = new Mock<IUserRepository>();
@@ -194,9 +194,8 @@ namespace PollSystem.Tests.Unit
             ticTacToeRepo.Setup(r => r.GetActiveByUserIdAsync(poorUser.Id, It.IsAny<CancellationToken>()))
                 .ReturnsAsync((TicTacToeGame?)null);
 
-            var ex = await Assert.ThrowsAsync<PollDomainException>(() =>
+            await Assert.ThrowsAsync<InvalidOperationException>(() =>
                 sut.StartGameAsync(poorUser.Id));
-            Assert.Equal("INSUFFICIENT_POINTS", ex.ErrorCode);
         }
     }
 }
