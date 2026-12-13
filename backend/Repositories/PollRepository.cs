@@ -11,8 +11,18 @@ namespace PollSystem.Repositories
         {
         }
 
-        public async Task<IEnumerable<Poll>> GetAllAsync() => await QueryPolls().ToListAsync();
+        public async Task<IEnumerable<Poll>> GetAllAsync(string? tag = null)
+        {
+            var query = QueryPolls();
 
+            if (!string.IsNullOrWhiteSpace(tag))
+            {
+                var normalizedTag = tag.Trim().TrimStart('#').ToLowerInvariant();
+                query = query.Where(poll => poll.Tags.Any(t => t.Value.ToLower() == normalizedTag));
+            }
+
+            return await query.ToListAsync();
+        }
         public async Task<IEnumerable<Poll>> GetClosedPollsAsync()
         {
             return await QueryPolls()

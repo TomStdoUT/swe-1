@@ -191,7 +191,7 @@ namespace PollSystem.Tests.Unit
 
             _userRepo.Setup(r => r.FindByIdAsync(user.Id)).ReturnsAsync(user);
             _userRepo.Setup(r => r.GetAllAsync()).ReturnsAsync(new List<User> { user, followed });
-            _pollRepo.Setup(r => r.GetAllAsync()).ReturnsAsync(new List<Poll> { poll });
+            _pollRepo.Setup(r => r.GetAllAsync(It.IsAny<string?>())).ReturnsAsync(new List<Poll> { poll });
 
             var votes = (await _sut.GetFollowingVotesAsync(user.Id)).ToList();
 

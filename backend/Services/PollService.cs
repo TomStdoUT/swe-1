@@ -23,12 +23,12 @@ namespace PollSystem.Services
             _unitOfWork = unitOfWork;
         }
 
-        public async Task<IEnumerable<PollFeedDto>> GetFeedForUserAsync(string? username)
+        public async Task<IEnumerable<PollFeedDto>> GetFeedForUserAsync(string? username, string? tag = null)
         {
             var user = await _userRepo.FindByUsernameAsync(username);
             var activeUserId = user?.Id ?? GenerateDeterministicId(username);
 
-            var polls = await _pollRepo.GetAllAsync();
+            var polls = await _pollRepo.GetAllAsync(tag);
 
             return polls
             .OrderByDescending(p => p.IsBoosted && !p.IsClosed())
@@ -38,8 +38,7 @@ namespace PollSystem.Services
                 p.CreatorId,
                 p.Question,
                 p.Category,
-                p.Tags.OrderBy(tag => tag.Value).Select(tag => tag.Value).ToList(),
-                p.Options.OrderBy(option => option.Position).Select(option => option.text).ToList(),
+                p.Tags.OrderBy(t => t.Value).Select(t => t.Value).ToList(),                p.Options.OrderBy(option => option.Position).Select(option => option.text).ToList(),
                 p.ClosingTime,
                 p.CreatedAt,
                 p.AllowMultiple,

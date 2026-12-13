@@ -6,7 +6,7 @@ namespace PollSystem.Services.Interfaces
 {
     public interface IPollService
     {
-        Task<IEnumerable<PollFeedDto>> GetFeedForUserAsync(string? username);
+        Task<IEnumerable<PollFeedDto>> GetFeedForUserAsync(string? username, string? tag = null);
         Task<Poll> CreatePollAsync(Guid creatorId, PollCreateDto dto);
         Task<(int remainingPoints, bool isEarlyBird)> CastVoteAsync(Guid pollId, Guid userId, VoteDto dto);
         Task<OperationResult<Poll>> BoostPollAsync(Guid pollId, Guid userId);

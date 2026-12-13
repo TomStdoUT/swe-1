@@ -3,8 +3,17 @@ import { FullPollCard } from './FullPollCard';
 
 const CATEGORIES = ['All', 'Sport', 'Technology', 'Politics', 'Fun', 'Other'];
 
-async function requestPolls() {
-  const response = await fetch('/api/polls', {
+function normalizeTag(value) {
+  return (value || '').trim().replace(/^#+/, '').toLowerCase();
+}
+
+async function requestPolls(tag = '') {
+  const normalized = normalizeTag(tag);
+  const url = normalized
+    ? `/api/polls?tag=${encodeURIComponent(normalized)}`
+    : '/api/polls';
+
+  const response = await fetch(url, {
     headers: {
       Authorization: `Bearer ${sessionStorage.getItem('poll-token')}`,
     },
@@ -20,31 +29,63 @@ async function requestPolls() {
 
 export function FullFeed({ onNavigate, onVoteCast, userId }) {
   const [polls, setPolls] = useState([]);
+  const [availableTags, setAvailableTags] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState('All');
+  const [selectedTag, setSelectedTag] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const fetchPolls = useCallback(async () => {
+  const fetchPolls = useCallback(async (tagToFilter = selectedTag) => {
     try {
-      const data = await requestPolls();
+      const data = await requestPolls(tagToFilter);
       setPolls(data);
+      if (!normalizeTag(tagToFilter)) {
+        const uniqueTags = Array.from(
+          new Set(
+            data.flatMap((p) => (Array.isArray(p.tags) ? p.tags : []))
+              .map((t) => t.trim())
+              .filter(Boolean)
+          )
+        ).sort((a, b) => a.localeCompare(b));
+        setAvailableTags(uniqueTags);
+      }
       setError('');
     } catch {
       setError('Could not load polls. Please try again.');
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [selectedTag]);
+
+  const handleSelectTag = (tag) => {
+    setIsLoading(true);
+    setSelectedTag((prev) => (normalizeTag(prev) === normalizeTag(tag) ? '' : tag));
+  };
+
+  const handleClearTag = () => {
+    setIsLoading(true);
+    setSelectedTag('');
+  };
 
   useEffect(() => {
     let active = true;
 
     const loadPolls = async () => {
       try {
-        const data = await requestPolls();
+        const data = await requestPolls(selectedTag);
         if (active) {
           setPolls(data);
+          if (!normalizeTag(selectedTag)) {
+            const uniqueTags = Array.from(
+              new Set(
+                data.flatMap((p) => (Array.isArray(p.tags) ? p.tags : []))
+                  .map((t) => t.trim())
+                  .filter(Boolean)
+              )
+            ).sort((a, b) => a.localeCompare(b));
+            setAvailableTags(uniqueTags);
+          }
           setError('');
         }
       } catch {
@@ -62,7 +103,7 @@ export function FullFeed({ onNavigate, onVoteCast, userId }) {
     return () => {
       active = false;
     };
-  }, []);
+  }, [selectedTag]);
 
   const handleVote = async (pollId, optionIndices, bettedPoints) => {
     try {
@@ -166,6 +207,51 @@ export function FullFeed({ onNavigate, onVoteCast, userId }) {
         })}
       </div>
 
+      {availableTags.length > 0 && (
+        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center', marginBottom: '14px' }}>
+          <span style={{ fontSize: '13px', color: 'var(--text)' }}>Filter by tag:</span>
+          {availableTags.map((tag) => {
+            const isTagActive = normalizeTag(selectedTag) === normalizeTag(tag);
+            return (
+              <button
+                key={tag}
+                type="button"
+                onClick={() => handleSelectTag(tag)}
+                style={{
+                  padding: '4px 10px',
+                  borderRadius: '999px',
+                  border: '1px solid var(--border)',
+                  background: isTagActive ? 'var(--accent)' : 'var(--bg)',
+                  color: isTagActive ? '#fff' : 'var(--text-h)',
+                  cursor: 'pointer',
+                  fontSize: '12px',
+                  fontWeight: isTagActive ? 'bold' : 'normal',
+                }}
+              >
+                #{tag}
+              </button>
+            );
+          })}
+          {selectedTag && (
+            <button
+              type="button"
+              onClick={handleClearTag}
+              style={{
+                padding: '4px 10px',
+                borderRadius: '999px',
+                border: '1px solid var(--border)',
+                background: 'var(--code-bg)',
+                color: 'var(--text)',
+                cursor: 'pointer',
+                fontSize: '12px',
+              }}
+            >
+              Clear tag &times;
+            </button>
+          )}
+        </div>
+      )}
+
       <div style={{ marginBottom: '20px' }}>
         <input
           type="text"
@@ -201,7 +287,8 @@ export function FullFeed({ onNavigate, onVoteCast, userId }) {
             onDelete={handleDelete}
             onBoosted={handleBoosted}
             userId={userId}
-            onPollFinished={fetchPolls}
+            onPollFinished={() => fetchPolls(selectedTag)}
+            onSelectTag={handleSelectTag}
           />
         ))
       )}
