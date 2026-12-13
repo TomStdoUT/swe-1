@@ -165,8 +165,8 @@ namespace PollSystem.Tests.Unit
                 }
             };
 
-            _userRepo.Setup(r => r.FindByUsernameAsync("alice")).ReturnsAsync(user);
-            _pollRepo.Setup(r => r.GetAllAsync()).ReturnsAsync(new List<Poll> { regularLaterClosing, boostedEarlierClosing });
+           _userRepo.Setup(r => r.FindByUsernameAsync("alice")).ReturnsAsync(user);
+            _pollRepo.Setup(r => r.GetAllAsync(It.IsAny<string?>())).ReturnsAsync(new List<Poll> { regularLaterClosing, boostedEarlierClosing });
 
             var feed = (await _sut.GetFeedForUserAsync("alice")).ToList();
 

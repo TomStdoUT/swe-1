@@ -58,11 +58,20 @@ export function FullFeed({ onNavigate, onVoteCast, userId }) {
     }
   }, [selectedTag]);
 
+  const handleSelectTag = (tag) => {
+    setIsLoading(true);
+    setSelectedTag((prev) => (normalizeTag(prev) === normalizeTag(tag) ? '' : tag));
+  };
+
+  const handleClearTag = () => {
+    setIsLoading(true);
+    setSelectedTag('');
+  };
+
   useEffect(() => {
     let active = true;
 
     const loadPolls = async () => {
-      setIsLoading(true);
       try {
         const data = await requestPolls(selectedTag);
         if (active) {
@@ -207,7 +216,7 @@ export function FullFeed({ onNavigate, onVoteCast, userId }) {
               <button
                 key={tag}
                 type="button"
-                onClick={() => setSelectedTag(isTagActive ? '' : tag)}
+                onClick={() => handleSelectTag(tag)}
                 style={{
                   padding: '4px 10px',
                   borderRadius: '999px',
@@ -226,7 +235,7 @@ export function FullFeed({ onNavigate, onVoteCast, userId }) {
           {selectedTag && (
             <button
               type="button"
-              onClick={() => setSelectedTag('')}
+              onClick={handleClearTag}
               style={{
                 padding: '4px 10px',
                 borderRadius: '999px',
@@ -279,9 +288,7 @@ export function FullFeed({ onNavigate, onVoteCast, userId }) {
             onBoosted={handleBoosted}
             userId={userId}
             onPollFinished={() => fetchPolls(selectedTag)}
-            onSelectTag={(tag) =>
-              setSelectedTag((prev) => (normalizeTag(prev) === normalizeTag(tag) ? '' : tag))
-            }
+            onSelectTag={handleSelectTag}
           />
         ))
       )}
