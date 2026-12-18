@@ -133,7 +133,7 @@ export function TicTacToePage({ onBack, onPointsChange, onNotify }) {
   const isInProgress = game?.status === STATUS.InProgress;
   const canStartNewGame = !game || !isInProgress;
 
-  let statusText = 'Ready to play';
+  let statusText;
   let statusClass = 'ttt-status';
 
   if (loading) {
