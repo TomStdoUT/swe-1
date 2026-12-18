@@ -13,3 +13,12 @@ users.json
 
 TestResults/
 *.cobertura.xml
+
+.env
+.env.local
+backend/swe-1.db
+backend/swe-1.db-wal
+backend/swe-1.db-shm
+TestResults/
+frontend/dist/
+frontend/node_modules/
