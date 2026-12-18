@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from 'react';
+import './TicTacToePage.css';
+
 const STATUS = {
   InProgress: 0,
   Won: 1,
@@ -7,7 +9,7 @@ const STATUS = {
 };
 
 function getAuthToken() {
-  return sessionStorage.getItem("poll-token") || "";
+  return sessionStorage.getItem('poll-token') || '';
 }
 
 async function apiRequest(path, options = {}) {
@@ -15,7 +17,7 @@ async function apiRequest(path, options = {}) {
   const response = await fetch(path, {
     ...options,
     headers: {
-      "Content-Type": "application/json",
+      'Content-Type': 'application/json',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(options.headers || {}),
     },
@@ -38,11 +40,11 @@ async function apiRequest(path, options = {}) {
   return data;
 }
 
-export function TicTacToePage({ onPointsChange }) {
+export function TicTacToePage({ onBack, onPointsChange, onNotify }) {
   const [game, setGame] = useState(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
 
   const onPointsChangeRef = useRef(onPointsChange);
   useEffect(() => {
@@ -51,8 +53,8 @@ export function TicTacToePage({ onPointsChange }) {
 
   const syncBalance = useCallback((payload) => {
     if (
-      typeof onPointsChangeRef.current === "function" &&
-      typeof payload?.remainingPointsBalance === "number"
+      typeof onPointsChangeRef.current === 'function'
+      && typeof payload?.remainingPointsBalance === 'number'
     ) {
       onPointsChangeRef.current(payload.remainingPointsBalance);
     }
@@ -63,14 +65,14 @@ export function TicTacToePage({ onPointsChange }) {
 
     async function fetchInitialGame() {
       try {
-        const active = await apiRequest("/api/tictactoe/active");
+        const active = await apiRequest('/api/tictactoe/active');
         if (cancelled) return;
         setGame(active);
         syncBalance(active);
-        setError("");
+        setError('');
       } catch (err) {
         if (cancelled) return;
-        setError(err.message || "Failed to load game.");
+        setError(err.message || 'Failed to load game.');
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -85,13 +87,15 @@ export function TicTacToePage({ onPointsChange }) {
 
   const handleStartGame = async () => {
     setSubmitting(true);
-    setError("");
+    setError('');
     try {
-      const created = await apiRequest("/api/tictactoe/start", { method: "POST" });
+      const created = await apiRequest('/api/tictactoe/start', { method: 'POST' });
       setGame(created);
       syncBalance(created);
     } catch (err) {
-      setError(err.message || "Could not start game.");
+      const msg = err.message || 'Could not start game.';
+      setError(msg);
+      if (onNotify) onNotify(msg, 'error');
     } finally {
       setSubmitting(false);
     }
@@ -99,93 +103,102 @@ export function TicTacToePage({ onPointsChange }) {
 
   const handleCellClick = async (index) => {
     if (!game || game.status !== STATUS.InProgress || submitting) return;
-    if (!game.board || game.board[index] !== ".") return;
+    if (!game.board || game.board[index] !== '.') return;
 
     setSubmitting(true);
-    setError("");
+    setError('');
     try {
       const updated = await apiRequest(`/api/tictactoe/${game.gameId}/move`, {
-        method: "POST",
+        method: 'POST',
         body: JSON.stringify({ cellIndex: index }),
       });
       setGame(updated);
       syncBalance(updated);
+      if (onNotify) {
+        if (updated.status === STATUS.Won) onNotify(`You won +${updated.payoutPoints} pts!`, 'success');
+        else if (updated.status === STATUS.Draw) onNotify(`Draw — ${updated.payoutPoints} pts refunded.`, 'info');
+      }
     } catch (err) {
-      setError(err.message || "Move failed.");
+      const msg = err.message || 'Move failed.';
+      setError(msg);
+      if (onNotify) onNotify(msg, 'error');
     } finally {
       setSubmitting(false);
     }
   };
 
-  const cells = (game?.board || ".........").split("").slice(0, 9);
-  while (cells.length < 9) cells.push(".");
+  const cells = (game?.board || '.........').split('').slice(0, 9);
+  while (cells.length < 9) cells.push('.');
 
   const isInProgress = game?.status === STATUS.InProgress;
   const canStartNewGame = !game || !isInProgress;
 
-  const statusText = (() => {
-    if (loading) return "Loading...";
-    if (!game) return "BET 30 points";
-    if (game.status === STATUS.InProgress) return "Bot opened (O) — Your turn (X) — BET 30 points";
-    if (game.status === STATUS.Won) return `Won (+${game.payoutPoints} pts)`;
-    if (game.status === STATUS.Draw) return `Draw (+${game.payoutPoints} pts)`;
-    return "Lost (0 pts)";
-  })();
+  let statusText = 'Ready to play';
+  let statusClass = 'ttt-status';
+
+  if (loading) {
+    statusText = 'Loading game...';
+  } else if (!game) {
+    statusText = 'Stake 30 points to challenge the bot.';
+  } else if (game.status === STATUS.InProgress) {
+    statusText = 'Bot opened (O) — Your turn (X)';
+  } else if (game.status === STATUS.Won) {
+    statusText = `Victory! You won +${game.payoutPoints} pts`;
+    statusClass = 'ttt-status is-won';
+  } else if (game.status === STATUS.Draw) {
+    statusText = `Draw — ${game.payoutPoints} pts returned`;
+    statusClass = 'ttt-status is-draw';
+  } else {
+    statusText = 'Bot won — better luck next round';
+    statusClass = 'ttt-status is-lost';
+  }
 
   return (
-    <div style={{ maxWidth: "420px", margin: "24px auto", padding: "20px", textAlign: "center" }}>
-      <h2 style={{ marginTop: 0 }}>Tic-Tac-Toe</h2>
-      <p style={{ margin: "8px 0 14px", fontWeight: 600 }}>{statusText}</p>
-
-      {error && (
-        <p style={{ color: "#e11d48", margin: "8px 0 14px", fontSize: "14px" }}>
-          {error}
-        </p>
-      )}
-
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(3, 76px)",
-          gap: "8px",
-          justifyContent: "center",
-          margin: "16px auto 20px",
-        }}
-      >
-        {cells.map((cell, idx) => {
-          const disabled = loading || submitting || !isInProgress || cell !== ".";
-          return (
-            <button
-              key={idx}
-              type="button"
-              disabled={disabled}
-              onClick={() => handleCellClick(idx)}
-              style={{
-                width: "76px",
-                height: "76px",
-                fontSize: "28px",
-                fontWeight: "bold",
-                cursor: disabled ? "not-allowed" : "pointer",
-              }}
-            >
-              {cell === "." ? "" : cell}
-            </button>
-          );
-        })}
+    <main className="ttt-page">
+      <div className="ttt-header">
+        <div>
+          <h1>Tic-Tac-Toe</h1>
+          <p>Challenge the bot with your points balance.</p>
+        </div>
+        <button type="button" onClick={onBack}>Back to Feed</button>
       </div>
 
-      {canStartNewGame && (
-        <button
-          type="button"
-          disabled={loading || submitting}
-          onClick={handleStartGame}
-          style={{ padding: "10px 18px", fontWeight: 600, cursor: "pointer" }}
-        >
-          {submitting ? "Starting..." : "Start Game"}
-        </button>
-      )}
-    </div>
+      <section className="ttt-stage">
+        <span className="ttt-rules-pill">Bet 30 pts • Win 60 pts • Draw 30 pts</span>
+
+        <div className={statusClass}>{statusText}</div>
+
+        {error && <p className="ttt-error" role="alert">{error}</p>}
+
+        <div className="ttt-board">
+          {cells.map((cell, idx) => {
+            const disabled = loading || submitting || !isInProgress || cell !== '.';
+            const cellClass = `ttt-cell ${cell === 'X' ? 'is-x' : cell === 'O' ? 'is-o' : ''}`;
+            return (
+              <button
+                key={idx}
+                type="button"
+                className={cellClass}
+                disabled={disabled}
+                onClick={() => handleCellClick(idx)}
+              >
+                {cell === '.' ? '' : cell}
+              </button>
+            );
+          })}
+        </div>
+
+        {canStartNewGame && (
+          <button
+            type="button"
+            className="ttt-start-btn"
+            disabled={loading || submitting}
+            onClick={handleStartGame}
+          >
+            {submitting ? 'Starting…' : game ? 'Play Again (30 pts)' : 'Start Game (30 pts)'}
+          </button>
+        )}
+      </section>
+    </main>
   );
 }
-
-export default TicTacToePage;

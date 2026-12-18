@@ -12,7 +12,7 @@ export function Login({ onLogin }) {
     event.preventDefault();
     setError('');
     setIsSubmitting(true);
-    
+
     const endpoint = isRegistering ? '/api/register' : '/api/login';
 
     try {
@@ -21,14 +21,14 @@ export function Login({ onLogin }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username, password }),
       });
-      
+
       const result = await response.json().catch(() => ({}));
-      
+
       if (!response.ok) {
         setError(result.error || `The server returned ${response.status}.`);
         return;
       }
-      
+
       sessionStorage.setItem('poll-token', result.token);
       onLogin(result.profile);
     } catch {
@@ -41,11 +41,17 @@ export function Login({ onLogin }) {
   return (
     <main className="login-page">
       <form className="login-card" onSubmit={handleSubmit}>
+        <div className="login-brand">
+          <span className="login-brand-mark">P</span>
+          <span>PulsePoll</span>
+        </div>
         <h1>{isRegistering ? 'Create an account' : 'Sign in'}</h1>
         <p className="login-description">
-          {isRegistering ? 'Choose a username and password.' : 'Enter your credentials to continue.'}
+          {isRegistering
+            ? 'Start with 100 points and predict community polls.'
+            : 'Predict majority votes, stake points, and climb the leaderboard.'}
         </p>
-        
+
         <label htmlFor="username">Username</label>
         <input
           id="username"
@@ -56,35 +62,35 @@ export function Login({ onLogin }) {
           onChange={(event) => setUsername(event.target.value)}
           required
         />
-        
+
         <label htmlFor="password">Password</label>
         <input
           id="password"
           type="password"
-          autoComplete={isRegistering ? "new-password" : "current-password"}
-          placeholder={isRegistering ? "At least 6 characters" : ""}
+          autoComplete={isRegistering ? 'new-password' : 'current-password'}
+          placeholder={isRegistering ? 'At least 6 characters' : 'Enter your password'}
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           required
         />
-        
+
         {error && <p className="login-error" role="alert">{error}</p>}
-        
-        <button type="submit" disabled={isSubmitting}>
-          {isSubmitting 
-            ? (isRegistering ? 'Creating account…' : 'Signing in…') 
+
+        <button type="submit" className="login-submit-btn" disabled={isSubmitting}>
+          {isSubmitting
+            ? (isRegistering ? 'Creating account…' : 'Signing in…')
             : (isRegistering ? 'Register' : 'Continue')}
         </button>
 
-        <p style={{ marginTop: '20px', fontSize: '13px', textAlign: 'center' }}>
+        <p className="login-switch">
           {isRegistering ? 'Already have an account? ' : 'Need an account? '}
-          <button 
-            type="button" 
+          <button
+            type="button"
+            className="login-switch-btn"
             onClick={() => {
               setIsRegistering(!isRegistering);
               setError('');
             }}
-            style={{ background: 'none', border: 'none', color: 'var(--accent)', padding: 0, margin: 0, cursor: 'pointer', display: 'inline', width: 'auto', fontWeight: 'bold' }}
           >
             {isRegistering ? 'Sign in' : 'Register'}
           </button>
