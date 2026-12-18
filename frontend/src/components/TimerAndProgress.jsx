@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import './PollForms.css';
 
 export function TimerAndProgress({ createdAt, closingTime }) {
   const [now, setNow] = useState(() => Date.now());
@@ -31,13 +32,16 @@ export function TimerAndProgress({ createdAt, closingTime }) {
   }
 
   return (
-    <div style={{ marginBottom: '15px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '14px', marginBottom: '8px' }}>
-        <span>Time left:</span>
+    <div className="timer-wrapper">
+      <div className="timer-header">
+        <span>Time remaining</span>
         <strong>{timeLeft}</strong>
       </div>
-      <div style={{ width: '100%', height: '8px', background: 'var(--code-bg)', borderRadius: '4px', overflow: 'hidden' }}>
-        <div style={{ width: `${progress}%`, height: '100%', background: progress === 100 ? '#dc2626' : 'var(--accent)', transition: 'width 1s linear' }}></div>
+      <div className="timer-track">
+        <div
+          className={`timer-fill ${progress === 100 ? 'is-closed' : ''}`}
+          style={{ width: `${progress}%` }}
+        />
       </div>
     </div>
   );

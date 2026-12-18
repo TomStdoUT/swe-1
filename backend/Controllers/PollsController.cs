@@ -39,7 +39,8 @@ namespace PollSystem.Controllers
             try
             {
                 await _pollService.CreatePollAsync(userId, dto);
-                var userProfile = await _userService.GetUserProfileAsync(userId);                return Ok(new { message = "Apklausa sukurta sėkmingai!", remainingPoints = userProfile?.PointsBalance ?? 0 });
+                var userProfile = await _userService.GetUserProfileAsync(userId);
+                return Ok(new { message = "Poll created successfully!", remainingPoints = userProfile?.PointsBalance ?? 0 });
             }
             catch (Exception ex)
             {
@@ -75,7 +76,7 @@ namespace PollSystem.Controllers
             try
             {
                 await _pollService.DeletePollAsync(id, userId);
-                return Ok(new { message = "Apklausa sėkmingai ištrinta." });
+                return Ok(new { message = "Poll deleted successfully." });
             }
             catch (UnauthorizedAccessException)
             {
@@ -83,7 +84,7 @@ namespace PollSystem.Controllers
             }
             catch (KeyNotFoundException)
             {
-                return NotFound(new { error = "Apklausa nerasta arba jau ištrinta." });
+                return NotFound(new { error = "Poll not found or already deleted." });
             }
         }
 

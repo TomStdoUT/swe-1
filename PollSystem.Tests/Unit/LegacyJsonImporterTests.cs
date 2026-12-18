@@ -116,7 +116,6 @@ namespace PollSystem.Tests.Unit
                     Options = new[] { new { text = "Yes" }, new { text = "No" } },
                     ClosingTime = DateTime.UtcNow.AddHours(2),
                     CreatedAt = DateTime.UtcNow.AddMinutes(-10),
-                    AllowMultiple = false,
                     IsDailyChallenge = false,
                     NotificationsGenerated = false,
                     IsResolved = false,

@@ -37,8 +37,7 @@ namespace PollSystem.Tests.Unit
                 Category = "Fun",
                 Tags = new List<string> { "quick" },
                 Options = new List<string> { "Yes", "No" },
-                DurationSeconds = 59,
-                AllowMultiple = false
+                DurationSeconds = 59
             };
 
             await Assert.ThrowsAsync<ArgumentException>(() =>
@@ -57,8 +56,7 @@ namespace PollSystem.Tests.Unit
                 Category = "Technology",
                 Tags = new List<string> { "dotnet" },
                 Options = new List<string> { "Yes", "No" },
-                DurationSeconds = 120,
-                AllowMultiple = true
+                DurationSeconds = 120
             };
 
             var poll = await _sut.CreatePollAsync(creatorId, dto);
@@ -66,7 +64,6 @@ namespace PollSystem.Tests.Unit
             Assert.Equal(creatorId, poll.CreatorId);
             Assert.Equal("Valid poll?", poll.Question);
             Assert.Equal(2, poll.Options.Count);
-            Assert.True(poll.AllowMultiple);
             _pollRepo.Verify(r => r.Add(poll), Times.Once);
             _unitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
         }
@@ -165,7 +162,7 @@ namespace PollSystem.Tests.Unit
                 }
             };
 
-           _userRepo.Setup(r => r.FindByUsernameAsync("alice")).ReturnsAsync(user);
+            _userRepo.Setup(r => r.FindByUsernameAsync("alice")).ReturnsAsync(user);
             _pollRepo.Setup(r => r.GetAllAsync(It.IsAny<string?>())).ReturnsAsync(new List<Poll> { regularLaterClosing, boostedEarlierClosing });
 
             var feed = (await _sut.GetFeedForUserAsync("alice")).ToList();

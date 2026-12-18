@@ -47,8 +47,7 @@ namespace PollSystem.Tests.Integration
                 category = "Technology",
                 tags = new[] { "csharp", "testing" },
                 options = new[] { "Option A", "Option B" },
-                durationSeconds = 300,
-                allowMultiple = false
+                durationSeconds = 300
             });
             Assert.Equal(HttpStatusCode.OK, createResponse.StatusCode);
 
@@ -92,8 +91,7 @@ namespace PollSystem.Tests.Integration
                 category = "Fun",
                 tags = new[] { "delete" },
                 options = new[] { "Yes", "No" },
-                durationSeconds = 180,
-                allowMultiple = false
+                durationSeconds = 180
             });
             createResponse.EnsureSuccessStatusCode();
 
@@ -128,8 +126,7 @@ namespace PollSystem.Tests.Integration
                 category = "Sport",
                 tags = new[] { "finals" },
                 options = new[] { "Team Red", "Team Blue" },
-                durationSeconds = 300,
-                allowMultiple = false
+                durationSeconds = 300
             });
             createResponse.EnsureSuccessStatusCode();
 
@@ -157,6 +154,15 @@ namespace PollSystem.Tests.Integration
                 await pollService.ResolveClosedPollsAsync();
             }
 
+            var resolvedFeed = await voterClient.GetFromJsonAsync<JsonElement>("/api/polls");
+            var resolvedPoll = resolvedFeed.EnumerateArray()
+                .First(p => p.GetProperty("id").GetGuid() == pollId);
+            var optionCounts = resolvedPoll.GetProperty("optionVoteCounts")
+                .EnumerateArray()
+                .Select(v => v.GetInt32())
+                .ToList();
+            Assert.Equal(new List<int> { 1, 0 }, optionCounts);
+
             var notifications = await voterClient.GetFromJsonAsync<JsonElement>("/api/notifications");
             Assert.True(notifications.GetArrayLength() >= 1);
             Assert.Contains(question, notifications[0].GetProperty("content").GetString());
@@ -183,8 +189,7 @@ namespace PollSystem.Tests.Integration
                 category = "Technology",
                 tags = new[] { "domain" },
                 options = new[] { "Yes", "No" },
-                durationSeconds = 300,
-                allowMultiple = false
+                durationSeconds = 300
             });
             createResponse.EnsureSuccessStatusCode();
 
@@ -220,8 +225,7 @@ namespace PollSystem.Tests.Integration
                 category = "Technology",
                 tags = new[] { "boost" },
                 options = new[] { "Yes", "No" },
-                durationSeconds = 300,
-                allowMultiple = false
+                durationSeconds = 300
             });
             firstCreate.EnsureSuccessStatusCode();
 
@@ -231,8 +235,7 @@ namespace PollSystem.Tests.Integration
                 category = "Technology",
                 tags = new[] { "regular" },
                 options = new[] { "Yes", "No" },
-                durationSeconds = 3600,
-                allowMultiple = false
+                durationSeconds = 3600
             });
             secondCreate.EnsureSuccessStatusCode();
 

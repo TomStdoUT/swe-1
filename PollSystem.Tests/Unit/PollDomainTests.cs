@@ -90,7 +90,6 @@ namespace PollSystem.Tests.Unit
             var user = new User("alice", "hashed_password", 100);
             var poll = new Poll
             {
-                AllowMultiple = false,
                 ClosingTime = DateTime.UtcNow.AddHours(1),
                 Options = new List<PollOption>
                 {
@@ -275,6 +274,7 @@ namespace PollSystem.Tests.Unit
             Assert.Equal(50, standardPayouts[earlyWinner.Id]);
             Assert.Equal(40, standardPayouts[standardWinner.Id]);
             Assert.False(standardPayouts.ContainsKey(loser.Id));
+            Assert.Equal(new List<int> { 2, 1 }, standardPoll.GetOptionVoteCounts());
 
             var dailyPoll = new Poll
             {

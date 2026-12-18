@@ -106,9 +106,6 @@ namespace swe_1.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
-                    b.Property<bool>("AllowMultiple")
-                        .HasColumnType("INTEGER");
-
                     b.Property<string>("Category")
                         .IsRequired()
                         .HasMaxLength(50)

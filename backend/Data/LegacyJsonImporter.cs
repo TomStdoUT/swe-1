@@ -79,7 +79,6 @@ namespace PollSystem.Data
                     .ToList(),
                 ClosingTime = poll.ClosingTime,
                 CreatedAt = poll.CreatedAt,
-                AllowMultiple = poll.AllowMultiple,
                 IsDailyChallenge = poll.IsDailyChallenge,
                 NotificationsGenerated = poll.NotificationsGenerated,
                 IsResolved = poll.IsResolved,
@@ -135,11 +134,9 @@ namespace PollSystem.Data
                 }
                 catch (FileNotFoundException)
                 {
-                    // Try the next supported legacy-file location.
                 }
                 catch (DirectoryNotFoundException)
                 {
-                    // Try the next supported legacy-file location.
                 }
             }
 

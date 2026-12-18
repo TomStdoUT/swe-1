@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { FullPollCard } from './FullPollCard';
+import './PollForms.css';
 
 const CATEGORIES = ['All', 'Sport', 'Technology', 'Politics', 'Fun', 'Other'];
 
@@ -27,14 +28,23 @@ async function requestPolls(tag = '') {
   return Array.isArray(data) ? data : [];
 }
 
-export function FullFeed({ onNavigate, onVoteCast, userId }) {
+export function FullFeed({ onNavigate, onVoteCast, userId, onNotify }) {
   const [polls, setPolls] = useState([]);
   const [availableTags, setAvailableTags] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [selectedTag, setSelectedTag] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setNowMs(Date.now());
+    }, 5000);
+    return () => clearInterval(interval);
+  }, []);
 
   const fetchPolls = useCallback(async (tagToFilter = selectedTag) => {
     try {
@@ -58,10 +68,10 @@ export function FullFeed({ onNavigate, onVoteCast, userId }) {
     }
   }, [selectedTag]);
 
-  const handleSelectTag = (tag) => {
+  const handleSelectTag = useCallback((tag) => {
     setIsLoading(true);
     setSelectedTag((prev) => (normalizeTag(prev) === normalizeTag(tag) ? '' : tag));
-  };
+  }, []);
 
   const handleClearTag = () => {
     setIsLoading(true);
@@ -118,22 +128,25 @@ export function FullFeed({ onNavigate, onVoteCast, userId }) {
 
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        alert(data.error || 'Failed to cast vote.');
+        if (onNotify) onNotify(data.error || 'Failed to cast vote.', 'error');
         return false;
+      }
+
+      if (onNotify) {
+        const bonusLabel = data.isEarlyBird ? ' Early Bird 1.5x active!' : '';
+        onNotify(`Vote locked in!${bonusLabel}`, 'success');
       }
 
       await fetchPolls();
       if (onVoteCast) onVoteCast();
       return true;
     } catch {
-      alert('Error submitting vote.');
+      if (onNotify) onNotify('Error submitting vote.', 'error');
       return false;
     }
   };
 
   const handleDelete = async (pollId) => {
-    if (!window.confirm('Are you sure you want to delete this poll?')) return;
-
     try {
       const response = await fetch(`/api/polls/${pollId}`, {
         method: 'DELETE',
@@ -144,12 +157,13 @@ export function FullFeed({ onNavigate, onVoteCast, userId }) {
 
       if (response.ok) {
         setPolls((prev) => prev.filter((p) => p.id !== pollId));
+        if (onNotify) onNotify('Poll deleted.', 'success');
       } else {
         const data = await response.json().catch(() => ({}));
-        alert(data.error || 'Failed to delete poll.');
+        if (onNotify) onNotify(data.error || 'Failed to delete poll.', 'error');
       }
     } catch {
-      alert('Error deleting poll.');
+      if (onNotify) onNotify('Error deleting poll.', 'error');
     }
   };
 
@@ -163,6 +177,10 @@ export function FullFeed({ onNavigate, onVoteCast, userId }) {
     const matchesCategory = selectedCategory === 'All' || poll.category === selectedCategory;
     if (!matchesCategory) return false;
 
+    const isPollClosed = poll.isResolved || nowMs >= new Date(poll.closingTime).getTime();
+    if (statusFilter === 'active' && isPollClosed) return false;
+    if (statusFilter === 'closed' && !isPollClosed) return false;
+
     if (!normalizedQuery) return true;
     const inQuestion = poll.question?.toLowerCase().includes(normalizedQuery);
     const inTags = Array.isArray(poll.tags)
@@ -171,127 +189,115 @@ export function FullFeed({ onNavigate, onVoteCast, userId }) {
   });
 
   return (
-    <div style={{ maxWidth: '720px', margin: '0 auto', padding: '24px 20px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-        <h2 style={{ margin: 0 }}>Poll Feed</h2>
-        <button
-          type="button"
-          onClick={onNavigate}
-          style={{ padding: '8px 16px', borderRadius: '20px', cursor: 'pointer' }}
-        >
-          Back to Creator
+    <section className="poll-feed-container">
+      <div className="poll-feed-header">
+        <div>
+          <h1>Poll Feed</h1>
+          <p>Predict the majority choice, stake points, and earn multipliers.</p>
+        </div>
+        <button type="button" className="poll-btn poll-btn-primary" onClick={onNavigate}>
+          + Create Poll
         </button>
       </div>
 
-      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '14px' }}>
-        {CATEGORIES.map((category) => {
-          const isActive = selectedCategory === category;
-          return (
+      <div className="poll-feed-controls">
+        <div className="poll-status-tabs" role="tablist" aria-label="Poll status">
+          {[
+            { key: 'all', label: 'All' },
+            { key: 'active', label: 'Active' },
+            { key: 'closed', label: 'Closed' },
+          ].map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              role="tab"
+              aria-selected={statusFilter === tab.key}
+              className={`poll-status-tab ${statusFilter === tab.key ? 'is-active' : ''}`}
+              onClick={() => setStatusFilter(tab.key)}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="poll-pill-row">
+          {CATEGORIES.map((category) => (
             <button
               key={category}
               type="button"
+              className={`poll-pill ${selectedCategory === category ? 'is-active' : ''}`}
               onClick={() => setSelectedCategory(category)}
-              style={{
-                padding: '6px 14px',
-                borderRadius: '16px',
-                border: '1px solid var(--border)',
-                background: isActive ? 'var(--accent)' : 'var(--bg)',
-                color: isActive ? '#fff' : 'var(--text-h)',
-                cursor: 'pointer',
-                fontWeight: isActive ? 'bold' : 'normal',
-              }}
             >
               {category}
             </button>
-          );
-        })}
-      </div>
-
-      {availableTags.length > 0 && (
-        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center', marginBottom: '14px' }}>
-          <span style={{ fontSize: '13px', color: 'var(--text)' }}>Filter by tag:</span>
-          {availableTags.map((tag) => {
-            const isTagActive = normalizeTag(selectedTag) === normalizeTag(tag);
-            return (
-              <button
-                key={tag}
-                type="button"
-                onClick={() => handleSelectTag(tag)}
-                style={{
-                  padding: '4px 10px',
-                  borderRadius: '999px',
-                  border: '1px solid var(--border)',
-                  background: isTagActive ? 'var(--accent)' : 'var(--bg)',
-                  color: isTagActive ? '#fff' : 'var(--text-h)',
-                  cursor: 'pointer',
-                  fontSize: '12px',
-                  fontWeight: isTagActive ? 'bold' : 'normal',
-                }}
-              >
-                #{tag}
-              </button>
-            );
-          })}
-          {selectedTag && (
-            <button
-              type="button"
-              onClick={handleClearTag}
-              style={{
-                padding: '4px 10px',
-                borderRadius: '999px',
-                border: '1px solid var(--border)',
-                background: 'var(--code-bg)',
-                color: 'var(--text)',
-                cursor: 'pointer',
-                fontSize: '12px',
-              }}
-            >
-              Clear tag &times;
-            </button>
-          )}
+          ))}
         </div>
-      )}
 
-      <div style={{ marginBottom: '20px' }}>
+        {availableTags.length > 0 && (
+          <div className="poll-pill-row">
+            <span style={{ fontSize: '13px', color: 'var(--text)' }}>Tags:</span>
+            {availableTags.map((tag) => {
+              const isTagActive = normalizeTag(selectedTag) === normalizeTag(tag);
+              return (
+                <button
+                  key={tag}
+                  type="button"
+                  className={`poll-pill ${isTagActive ? 'is-active' : ''}`}
+                  style={{ padding: '4px 10px', fontSize: '12px' }}
+                  onClick={() => handleSelectTag(tag)}
+                >
+                  #{tag}
+                </button>
+              );
+            })}
+            {selectedTag && (
+              <button
+                type="button"
+                className="poll-tag-chip"
+                onClick={handleClearTag}
+              >
+                Clear tag &times;
+              </button>
+            )}
+          </div>
+        )}
+
         <input
           type="text"
+          className="poll-input"
           placeholder="Search polls by question or tag..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          style={{
-            width: '100%',
-            padding: '10px 12px',
-            boxSizing: 'border-box',
-            borderRadius: '6px',
-            border: '1px solid var(--border)',
-          }}
         />
       </div>
 
       {error && (
-        <p style={{ color: '#dc2626', marginBottom: '16px' }} role="alert">
+        <p className="poll-error" role="alert">
           {error}
         </p>
       )}
 
       {isLoading ? (
-        <p style={{ color: 'var(--text)', fontStyle: 'italic' }}>Loading polls...</p>
+        <p className="poll-empty">Loading polls...</p>
       ) : filteredPolls.length === 0 ? (
-        <p style={{ color: 'var(--text)', fontStyle: 'italic' }}>No polls match your filter.</p>
+        <p className="poll-empty">No polls match your current filter.</p>
       ) : (
-        filteredPolls.map((poll) => (
-          <FullPollCard
-            key={poll.id}
-            poll={poll}
-            onVote={handleVote}
-            onDelete={handleDelete}
-            onBoosted={handleBoosted}
-            userId={userId}
-            onPollFinished={() => fetchPolls(selectedTag)}
-            onSelectTag={handleSelectTag}
-          />
-        ))
+        <div className="poll-card-list">
+          {filteredPolls.map((poll) => (
+            <FullPollCard
+              key={poll.id}
+              poll={poll}
+              onVote={handleVote}
+              onDelete={handleDelete}
+              onBoosted={handleBoosted}
+              userId={userId}
+              onPollFinished={fetchPolls}
+              onSelectTag={handleSelectTag}
+              onNotify={onNotify}
+            />
+          ))}
+        </div>
       )}
-    </div>
+    </section>
   );
 }

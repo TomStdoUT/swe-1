@@ -10,7 +10,6 @@ namespace PollSystem.Data
         public List<LegacyPollOptionData>? Options { get; set; }
         public DateTime ClosingTime { get; set; }
         public DateTime CreatedAt { get; set; }
-        public bool AllowMultiple { get; set; }
         public bool IsDailyChallenge { get; set; }
         public bool NotificationsGenerated { get; set; }
         public bool IsResolved { get; set; }

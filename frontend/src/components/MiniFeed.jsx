@@ -1,76 +1,125 @@
 import { useState, useEffect } from 'react';
 import { TimerAndProgress } from './TimerAndProgress';
+import './PollForms.css';
 
-export function MiniFeed({ onNavigate, refreshTrigger, userId }) {
+export function MiniFeed({ onNavigate, refreshTrigger, userId, onNotify }) {
   const [polls, setPolls] = useState([]);
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null);
 
   useEffect(() => {
-    fetch('/api/polls', {
-      headers: { 'Authorization': `Bearer ${sessionStorage.getItem('poll-token')}` }
-    })
-      .then(res => res.json())
-      .then(data => setPolls(data));
-  }, [refreshTrigger]);
+    let active = true;
 
-  const handleDelete = async (pollId) => {
-    if (window.confirm('Are you sure you want to delete this poll?')) {
+    const loadPolls = async () => {
       try {
-        const response = await fetch(`/api/polls/${pollId}`, {
-          method: 'DELETE',
-          headers: { 'Authorization': `Bearer ${sessionStorage.getItem('poll-token')}` },
+        const res = await fetch('/api/polls', {
+          headers: { Authorization: `Bearer ${sessionStorage.getItem('poll-token')}` },
         });
-        
-        if (response.ok) {
-          setPolls(polls.filter(p => p.id !== pollId));
-        } else {
-          const data = await response.json();
-          alert(data.error);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (active && Array.isArray(data)) {
+          setPolls(data);
         }
       } catch {
-        alert('Error deleting poll.');
+        if (active && onNotify) {
+          onNotify('Could not refresh recent polls.', 'error');
+        }
       }
+    };
+
+    loadPolls();
+    return () => {
+      active = false;
+    };
+  }, [refreshTrigger, onNotify]);
+
+  const handleDelete = async (pollId) => {
+    try {
+      const response = await fetch(`/api/polls/${pollId}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${sessionStorage.getItem('poll-token')}` },
+      });
+
+      if (response.ok) {
+        setPolls((prev) => prev.filter((p) => p.id !== pollId));
+        setConfirmDeleteId(null);
+        if (onNotify) onNotify('Poll deleted.', 'success');
+      } else {
+        const data = await response.json().catch(() => ({}));
+        if (onNotify) onNotify(data.error || 'Failed to delete poll.', 'error');
+      }
+    } catch {
+      if (onNotify) onNotify('Error deleting poll.', 'error');
     }
   };
 
   return (
-    <div style={{ width: '100%', maxWidth: '400px', display: 'flex', flexDirection: 'column' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>
-        <h2>Poll side feed</h2>
-        <button onClick={onNavigate} style={{ padding: '8px 16px', borderRadius: '20px', cursor: 'pointer' }}>
-          Go to Feed
+    <section>
+      <div className="poll-feed-header" style={{ marginBottom: '14px' }}>
+        <h2 style={{ margin: 0 }}>Live Polls</h2>
+        <button type="button" className="poll-btn poll-btn-sm" onClick={onNavigate}>
+          Open Full Feed
         </button>
       </div>
-      <div style={{ flex: 1, overflowY: 'auto', maxHeight: '75vh', paddingRight: '10px' }}>
-        {polls.map(poll => (
-          <div
-            key={poll.id}
-            style={{
-              border: poll.isBoosted ? '2px solid #f59e0b' : '1px solid var(--border)',
-              borderRadius: '8px',
-              padding: '16px',
-              marginBottom: '16px',
-              position: 'relative',
-              textAlign: 'left'
-            }}
-          >
-            {poll.creatorId === userId && (
-              <button
-                onClick={() => handleDelete(poll.id)}
-                style={{ position: 'absolute', top: '10px', right: '10px', background: '#dc2626', color: '#fff', border: 'none', borderRadius: '4px', padding: '4px 8px', cursor: 'pointer', fontSize: '12px' }}
-              >
-                Delete
-              </button>
-            )}
-            {poll.isBoosted && (
-              <div style={{ display: 'inline-block', background: '#f59e0b', color: '#fff', fontSize: '11px', fontWeight: 'bold', padding: '2px 7px', borderRadius: '4px', marginBottom: '6px' }}>
-                ⚡ Boosted
+
+      {polls.length === 0 ? (
+        <p className="poll-empty">No polls yet. Publish the first one!</p>
+      ) : (
+        <div className="mini-feed-list">
+          {polls.map((poll) => (
+            <article
+              key={poll.id}
+              className={`mini-feed-card ${poll.isDailyChallenge ? 'is-daily' : poll.isBoosted ? 'is-boosted' : ''}`}
+            >
+              <div className="poll-card-top">
+                <div className="poll-badge-row" style={{ marginBottom: 0 }}>
+                  <span className="poll-badge poll-badge-category">{poll.category}</span>
+                  {poll.isDailyChallenge && (
+                    <span className="poll-badge poll-badge-daily">★ Daily 2x</span>
+                  )}
+                  {poll.isBoosted && (
+                    <span className="poll-badge poll-badge-boosted">⚡ Boosted</span>
+                  )}
+                </div>
+                {poll.creatorId === userId && (
+                  confirmDeleteId === poll.id ? (
+                    <div className="poll-inline-confirm">
+                      <button
+                        type="button"
+                        className="poll-btn poll-btn-danger poll-btn-sm"
+                        onClick={() => handleDelete(poll.id)}
+                      >
+                        Confirm
+                      </button>
+                      <button
+                        type="button"
+                        className="poll-btn poll-btn-sm"
+                        onClick={() => setConfirmDeleteId(null)}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      className="poll-btn poll-btn-danger poll-btn-sm"
+                      onClick={() => setConfirmDeleteId(poll.id)}
+                    >
+                      Delete
+                    </button>
+                  )
+                )}
               </div>
-            )}
-            <h3 style={{ margin: '0 0 10px 0', fontSize: '18px', paddingRight: '50px' }}>{poll.question}</h3>
-            <TimerAndProgress createdAt={poll.createdAt} closingTime={poll.closingTime} />
-          </div>
-        ))}
-      </div>
-    </div>
+
+              <h3 style={{ margin: '10px 0 10px', fontSize: '17px' }}>{poll.question}</h3>
+              <TimerAndProgress createdAt={poll.createdAt} closingTime={poll.closingTime} />
+              <div className="poll-meta-row" style={{ marginBottom: 0 }}>
+                <span>Votes: <strong>{poll.totalVotesCount ?? 0}</strong></span>
+                <span>Comments: <strong>{poll.comments?.length ?? 0}</strong></span>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
   );
 }
