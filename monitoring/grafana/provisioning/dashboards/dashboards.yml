@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: PulsePoll
+    orgId: 1
+    folder: PulsePoll
+    type: file
+    disableDeletion: false
+    editable: true
+    options:
+      path: /var/lib/grafana/dashboards

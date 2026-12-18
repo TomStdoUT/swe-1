@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using PollSystem.Models.DTOs;
 using PollSystem.Models.Entities;
+using PollSystem.Monitoring;
 using PollSystem.Repositories.Interfaces;
 using PollSystem.Services.Interfaces;
 
@@ -62,6 +63,7 @@ namespace PollSystem.Services
                 _gameRepo.Add(game);
 
                 await _unitOfWork.SaveChangesAsync(cancellationToken);
+                PollMetrics.TicTacToeGamesStarted.Add(1);
 
                 return MapToDto(game, user.PointsBalance);
             }
@@ -93,8 +95,9 @@ namespace PollSystem.Services
                 var previousStatus = game.Status;
                 game.ApplyHumanMoveAndBotReply(cellIndex);
 
+                var completed = previousStatus == TicTacToeStatus.InProgress && game.Status != TicTacToeStatus.InProgress;
                 var payout = 0;
-                if (previousStatus == TicTacToeStatus.InProgress && game.Status != TicTacToeStatus.InProgress)
+                if (completed)
                 {
                     payout = game.GetPayoutPoints();
                     if (payout > 0)
@@ -104,6 +107,10 @@ namespace PollSystem.Services
                 }
 
                 await _unitOfWork.SaveChangesAsync(cancellationToken);
+                if (completed)
+                {
+                    PollMetrics.TicTacToeGamesCompleted.Add(1);
+                }
 
                 return MapToDto(game, user.PointsBalance, payout);
             }
