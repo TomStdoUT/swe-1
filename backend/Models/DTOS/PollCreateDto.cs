@@ -18,7 +18,5 @@ namespace PollSystem.Models.DTOs
 
         [Range(60, int.MaxValue)]
         public int DurationSeconds { get; init; }
-
-        public bool AllowMultiple { get; init; }
     }
 }

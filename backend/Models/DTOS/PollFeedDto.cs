@@ -9,12 +9,12 @@ namespace PollSystem.Models.DTOs
         List<string> Options,
         DateTime ClosingTime,
         DateTime CreatedAt,
-        bool AllowMultiple,
         bool IsDailyChallenge,
         bool IsBoosted,
         bool IsResolved,
         List<CommentDto> Comments,
         List<int> WinningOptions,
+        List<int> OptionVoteCounts,
         List<UserVoteDto> Votes,
         int TotalVotesCount
     );

@@ -38,15 +38,16 @@ namespace PollSystem.Services
                 p.CreatorId,
                 p.Question,
                 p.Category,
-                p.Tags.OrderBy(t => t.Value).Select(t => t.Value).ToList(),                p.Options.OrderBy(option => option.Position).Select(option => option.text).ToList(),
+                p.Tags.OrderBy(t => t.Value).Select(t => t.Value).ToList(),
+                p.Options.OrderBy(option => option.Position).Select(option => option.text).ToList(),
                 p.ClosingTime,
                 p.CreatedAt,
-                p.AllowMultiple,
                 p.IsDailyChallenge,
                 p.IsBoosted,
                 p.IsResolved,
                 p.Comments.Select(c => new CommentDto(c.AuthorName, c.Content, c.CreatedAt)).ToList(),
                 p.IsResolved ? p.GetWinningOptions() : new List<int>(),
+                p.IsResolved ? p.GetOptionVoteCounts() : new List<int>(),
                 p.Votes.Where(v => v.UserId == activeUserId)
                        .Select(v => new UserVoteDto(v.OptionIndices, v.BettedPoints, v.IsEarlyBird))
                        .ToList(),
@@ -71,8 +72,7 @@ namespace PollSystem.Services
                 {
                     Position = position
                 }).ToList(),
-                ClosingTime = DateTime.UtcNow.AddSeconds(totalSeconds),
-                AllowMultiple = dto.AllowMultiple
+                ClosingTime = DateTime.UtcNow.AddSeconds(totalSeconds)
             };
 
             _pollRepo.Add(poll);
@@ -233,7 +233,6 @@ namespace PollSystem.Services
                     Position = position
                 }).ToList(),
                 ClosingTime = localNow.Date.AddDays(1).ToUniversalTime(),
-                AllowMultiple = false,
                 IsDailyChallenge = true
             };
 

@@ -12,7 +12,6 @@ namespace PollSystem.Models.Entities
         public List<PollOption> Options { get; set; } = new();
         public DateTime ClosingTime { get; set; }
         public DateTime CreatedAt { get; init; } = DateTime.UtcNow;
-        public bool AllowMultiple { get; set; }
         public bool IsDailyChallenge { get; set; }
         public bool IsBoosted { get; set; }
         public bool NotificationsGenerated { get; set; } = false;
@@ -53,7 +52,7 @@ namespace PollSystem.Models.Entities
             if (!vote.OptionIndices.Any())
                 throw new ArgumentException("You must select at least one option.");
 
-            if (!AllowMultiple && vote.OptionIndices.Count > 1)
+            if (vote.OptionIndices.Count > 1)
                 throw new PollDomainException("This poll only allows a single choice.", "MULTIPLE_CHOICES_NOT_ALLOWED", Id);
 
             foreach (var index in vote.OptionIndices)
@@ -127,6 +126,21 @@ namespace PollSystem.Models.Entities
 
             int maxVotes = voteCounts.Any() ? voteCounts.Values.Max() : 0;
             return voteCounts.Where(kv => kv.Value == maxVotes).Select(kv => kv.Key).ToList();
+        }
+
+        public List<int> GetOptionVoteCounts()
+        {
+            var counts = new int[Options.Count];
+            foreach (var v in Votes)
+            {
+                foreach (var idx in v.OptionIndices)
+                {
+                    if (idx >= 0 && idx < counts.Length)
+                        counts[idx]++;
+                }
+            }
+
+            return counts.ToList();
         }
 
         public bool Equals(Poll? other) => other != null && Id == other.Id;
