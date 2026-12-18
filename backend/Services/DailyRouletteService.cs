@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using PollSystem.Models.DTOs;
 using PollSystem.Models.Entities;
+using PollSystem.Monitoring;
 using PollSystem.Repositories.Interfaces;
 using PollSystem.Services.Interfaces;
 
@@ -103,6 +104,7 @@ namespace PollSystem.Services
                 _rouletteRepo.Add(spin);
 
                 await _unitOfWork.SaveChangesAsync(cancellationToken);
+                PollMetrics.RouletteSpins.Add(1);
 
                 return new DailyRouletteSpinResultDto(
                     AwardedPoints: awardedPoints,

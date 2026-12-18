@@ -1,6 +1,7 @@
 using PollSystem.Models.Common;
-using PollSystem.Models.Entities;
 using PollSystem.Models.DTOs;
+using PollSystem.Models.Entities;
+using PollSystem.Monitoring;
 using PollSystem.Repositories.Interfaces;
 using PollSystem.Services.Interfaces;
 
@@ -77,6 +78,7 @@ namespace PollSystem.Services
 
             _pollRepo.Add(poll);
             await _unitOfWork.SaveChangesAsync();
+            PollMetrics.PollsCreated.Add(1);
             return poll;
         }
 
@@ -98,6 +100,7 @@ namespace PollSystem.Services
             _pollRepo.AddVote(processedVote);
 
             await _unitOfWork.SaveChangesAsync();
+            PollMetrics.VotesCast.Add(1);
 
             return (user.PointsBalance, processedVote.IsEarlyBird);
         }
@@ -114,6 +117,7 @@ namespace PollSystem.Services
 
             poll.Boost(user, BoostCost);
             await _unitOfWork.SaveChangesAsync();
+            PollMetrics.PollsBoosted.Add(1);
 
             return OperationResult<Poll>.Success(poll);
         }

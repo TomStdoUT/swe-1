@@ -1,14 +1,15 @@
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.IdentityModel.Tokens;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using OpenTelemetry.Metrics;
 using PollSystem.Data;
+using PollSystem.Filters;
+using PollSystem.Monitoring;
 using PollSystem.Repositories;
 using PollSystem.Repositories.Interfaces;
 using PollSystem.Services;
 using PollSystem.Services.Interfaces;
-using PollSystem.Filters;
-using OpenTelemetry.Metrics;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Logging.AddFilter("Microsoft.EntityFrameworkCore", LogLevel.Warning);
@@ -24,7 +25,14 @@ builder.Services.AddControllers(options =>
     options.Filters.Add<PollDomainExceptionFilter>();
 });
 
-var databasePath = Path.Combine(builder.Environment.ContentRootPath, "swe-1.db");
+var databasePath = builder.Configuration["Database:Path"]
+    ?? Path.Combine(builder.Environment.ContentRootPath, "swe-1.db");
+var databaseDir = Path.GetDirectoryName(databasePath);
+if (!string.IsNullOrWhiteSpace(databaseDir))
+{
+    Directory.CreateDirectory(databaseDir);
+}
+
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite($"Data Source={databasePath}"));
 builder.Services.AddScoped<LegacyJsonImporter>();
@@ -52,6 +60,7 @@ builder.Services.AddOpenTelemetry()
         .AddAspNetCoreInstrumentation()
         .AddHttpClientInstrumentation()
         .AddRuntimeInstrumentation()
+        .AddMeter(PollMetrics.Meter.Name)
         .AddPrometheusExporter());
 
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
@@ -85,6 +94,14 @@ await using (var scope = app.Services.CreateAsyncScope())
     await legacyImporter.ImportIfDatabaseIsEmptyAsync();
 }
 
-await app.RunAsync("http://127.0.0.1:5000");
+var urls = Environment.GetEnvironmentVariable("ASPNETCORE_URLS");
+if (string.IsNullOrWhiteSpace(urls))
+{
+    await app.RunAsync("http://127.0.0.1:5000");
+}
+else
+{
+    await app.RunAsync();
+}
 
 public partial class Program { }
