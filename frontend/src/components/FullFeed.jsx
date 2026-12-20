@@ -8,6 +8,16 @@ function normalizeTag(value) {
   return (value || '').trim().replace(/^#+/, '').toLowerCase();
 }
 
+function getAvailableTags(polls) {
+  return Array.from(
+    new Set(
+      polls.flatMap((poll) => (Array.isArray(poll.tags) ? poll.tags : []))
+        .map((tag) => tag.trim())
+        .filter(Boolean)
+    )
+  ).sort((a, b) => a.localeCompare(b));
+}
+
 async function requestPolls(tag = '') {
   const normalized = normalizeTag(tag);
   const url = normalized
@@ -52,14 +62,7 @@ export function FullFeed({ onNavigate, onVoteCast, userId, onNotify }) {
       const data = await requestPolls(tagToFilter);
       setPolls(data);
       if (!normalizeTag(tagToFilter)) {
-        const uniqueTags = Array.from(
-          new Set(
-            data.flatMap((p) => (Array.isArray(p.tags) ? p.tags : []))
-              .map((t) => t.trim())
-              .filter(Boolean)
-          )
-        ).sort((a, b) => a.localeCompare(b));
-        setAvailableTags(uniqueTags);
+        setAvailableTags(getAvailableTags(data));
       }
       setError('');
     } catch {
@@ -88,14 +91,7 @@ export function FullFeed({ onNavigate, onVoteCast, userId, onNotify }) {
         if (active) {
           setPolls(data);
           if (!normalizeTag(selectedTag)) {
-            const uniqueTags = Array.from(
-              new Set(
-                data.flatMap((p) => (Array.isArray(p.tags) ? p.tags : []))
-                  .map((t) => t.trim())
-                  .filter(Boolean)
-              )
-            ).sort((a, b) => a.localeCompare(b));
-            setAvailableTags(uniqueTags);
+            setAvailableTags(getAvailableTags(data));
           }
           setError('');
         }
