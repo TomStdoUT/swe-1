@@ -19,7 +19,7 @@ namespace PollSystem.Tests.Unit
 {
     public class ControllersAndFiltersTests
     {
-        private static ControllerContext CreateControllerContext(Guid? userId = null, string? username = null)
+        internal static ControllerContext CreateControllerContext(Guid? userId = null, string? username = null)
         {
             var claims = new List<Claim>();
             if (userId.HasValue)
