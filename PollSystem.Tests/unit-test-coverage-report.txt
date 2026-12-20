@@ -1,30 +1,34 @@
+﻿Recalculated (excluding Migrations/ModelSnapshot):
+  Line coverage:   81.7% (1557 / 1905)
+  Branch coverage: 79.8% (367 / 460)
+
 Summary
-  Generated on: 12/19/2026 - 8:20:44 PM
-  Coverage date: 12/19/2026 - 8:19:37 PM
+  Generated on: 12/20/2026 - 2:49:09 PM
+  Coverage date: 12/20/2026 - 2:48:34 PM
   Parser: Cobertura
   Assemblies: 1
   Classes: 65
   Files: 66
-  Line coverage: 91.2%
-  Covered lines: 4308
-  Uncovered lines: 413
+  Line coverage: 91.7%
+  Covered lines: 4330
+  Uncovered lines: 391
   Coverable lines: 4721
   Total lines: 6266
   Branch coverage: 79.7% (367 of 460)
   Covered branches: 367
   Total branches: 460
-  Method coverage: 75.7% (272 of 359)
-  Full method coverage: 68.8% (247 of 359)
-  Covered methods: 272
-  Fully covered methods: 247
+  Method coverage: 76.6% (275 of 359)
+  Full method coverage: 70.7% (254 of 359)
+  Covered methods: 275
+  Fully covered methods: 254
   Total methods: 359
 
-swe-1                                                 91.2%
+swe-1                                                 91.7%
   PollSystem.Controllers.DailyRouletteController       100%
   PollSystem.Controllers.NotificationsController       100%
   PollSystem.Controllers.PollsController               100%
-  PollSystem.Controllers.TicTacToeController          60.8%
-  PollSystem.Controllers.UsersController              89.8%
+  PollSystem.Controllers.TicTacToeController           100%
+  PollSystem.Controllers.UsersController              90.7%
   PollSystem.Data.AppDbContext                        92.8%
   PollSystem.Data.AppDbContextFactory                  100%
   PollSystem.Data.LegacyCommentData                    100%
@@ -48,7 +52,7 @@ swe-1                                                 91.2%
   PollSystem.Models.DTOs.RegisterDto                   100%
   PollSystem.Models.DTOs.TicTacToeGameDto               60%
   PollSystem.Models.DTOs.TicTacToeMoveRequestDto       100%
-  PollSystem.Models.DTOs.UserProfileDto               72.7%
+  PollSystem.Models.DTOs.UserProfileDto                100%
   PollSystem.Models.DTOs.UserVoteDto                     0%
   PollSystem.Models.DTOs.VoteDto                       100%
   PollSystem.Models.Entities.Comment                   100%
@@ -79,9 +83,3 @@ swe-1                                                 91.2%
   PollSystem.Services.TicTacToeService                88.8%
   PollSystem.Services.UserService                     89.4%
   Program                                                0%
-  swe_1.Data.Migrations.AddDailyRouletteSpin            99%
-  swe_1.Data.Migrations.AddPollBoost                  98.7%
-  swe_1.Data.Migrations.AddTicTacToeGame              99.1%
-  swe_1.Data.Migrations.AppDbContextModelSnapshot      100%
-  swe_1.Data.Migrations.InitialCreate                 96.5%
-  swe_1.Data.Migrations.RemoveAllowMultiple           98.2%

@@ -11,8 +11,9 @@ namespace PollSystem.Tests.Unit
             var local = new DateTime(2026, 12, 19, 12, 0, 0, DateTimeKind.Local);
             var unspecified = new DateTime(2026, 12, 19, 12, 0, 0, DateTimeKind.Unspecified);
 
-            var fromLocal = (DateTime)converter.ConvertToProviderExpression.Compile().Invoke(local)!;
-            var fromUnspecified = (DateTime)converter.ConvertToProviderExpression.Compile().Invoke(unspecified)!;
+            var toProvider = converter.ConvertToProviderExpression.Compile();
+            var fromLocal = toProvider(local);
+            var fromUnspecified = toProvider(unspecified);
 
             Assert.Equal(DateTimeKind.Utc, fromLocal.Kind);
             Assert.Equal(local.ToUniversalTime(), fromLocal);
@@ -26,7 +27,7 @@ namespace PollSystem.Tests.Unit
             var converter = new UtcDateTimeConverter();
             var raw = new DateTime(2026, 12, 19, 8, 30, 0, DateTimeKind.Unspecified);
 
-            var converted = (DateTime)converter.ConvertFromProviderExpression.Compile().Invoke(raw)!;
+            var converted = converter.ConvertFromProviderExpression.Compile()(raw);
 
             Assert.Equal(DateTimeKind.Utc, converted.Kind);
             Assert.Equal(raw.Ticks, converted.Ticks);
