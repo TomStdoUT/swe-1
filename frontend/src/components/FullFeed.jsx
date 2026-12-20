@@ -34,6 +34,7 @@ export function FullFeed({ onNavigate, onVoteCast, userId, onNotify }) {
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [selectedTag, setSelectedTag] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [sortBy, setSortBy] = useState('newest');
   const [searchQuery, setSearchQuery] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
@@ -187,6 +188,25 @@ export function FullFeed({ onNavigate, onVoteCast, userId, onNotify }) {
       && poll.tags.some((tag) => tag.toLowerCase().includes(normalizedQuery));
     return inQuestion || inTags;
   });
+  const sortedPolls = [...filteredPolls].sort((a, b) => {
+    const createdAtDifference = new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+
+    if (sortBy === 'ending-soon') {
+      const aClosingTime = new Date(a.closingTime).getTime();
+      const bClosingTime = new Date(b.closingTime).getTime();
+      const aIsClosed = a.isResolved || aClosingTime <= nowMs;
+      const bIsClosed = b.isResolved || bClosingTime <= nowMs;
+
+      if (aIsClosed !== bIsClosed) return aIsClosed ? 1 : -1;
+      return aClosingTime - bClosingTime || createdAtDifference;
+    }
+
+    if (sortBy === 'most-votes') {
+      return (b.totalVotesCount ?? 0) - (a.totalVotesCount ?? 0) || createdAtDifference;
+    }
+
+    return createdAtDifference;
+  });
 
   return (
     <section className="poll-feed-container">
@@ -262,6 +282,20 @@ export function FullFeed({ onNavigate, onVoteCast, userId, onNotify }) {
           </div>
         )}
 
+        <label className="poll-feed-sort-label" htmlFor="poll-feed-sort">
+          Sort by
+          <select
+            id="poll-feed-sort"
+            className="poll-select"
+            value={sortBy}
+            onChange={(event) => setSortBy(event.target.value)}
+          >
+            <option value="newest">Newest</option>
+            <option value="ending-soon">Ending soon</option>
+            <option value="most-votes">Most votes</option>
+          </select>
+        </label>
+
         <input
           type="text"
           className="poll-input"
@@ -279,11 +313,11 @@ export function FullFeed({ onNavigate, onVoteCast, userId, onNotify }) {
 
       {isLoading ? (
         <p className="poll-empty">Loading polls...</p>
-      ) : filteredPolls.length === 0 ? (
+      ) : sortedPolls.length === 0 ? (
         <p className="poll-empty">No polls match your current filter.</p>
       ) : (
         <div className="poll-card-list">
-          {filteredPolls.map((poll) => (
+          {sortedPolls.map((poll) => (
             <FullPollCard
               key={poll.id}
               poll={poll}

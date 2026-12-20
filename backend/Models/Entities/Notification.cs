@@ -12,7 +12,7 @@ namespace PollSystem.Models.Entities
 
         public Notification(Guid targetUserId, string content, NotificationType type = NotificationType.General)
         {
-            if (string.IsNullOrWhiteSpace(content)) 
+            if (string.IsNullOrWhiteSpace(content))
                 throw new ArgumentException("Notification content cannot be empty.");
 
             TargetUserId = targetUserId;

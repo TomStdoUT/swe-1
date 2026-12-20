@@ -18,7 +18,7 @@ namespace PollSystem.Models.Entities
         {
             if (string.IsNullOrWhiteSpace(authorName))
                 throw new ArgumentException("Author name cannot be empty.");
-            
+
             if (string.IsNullOrWhiteSpace(content))
                 throw new ArgumentException("Comment content cannot be empty.");
 

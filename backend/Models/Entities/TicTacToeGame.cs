@@ -173,7 +173,7 @@ namespace PollSystem.Models.Entities
                 }
             }
 
-            return bestMoves[Random.Shared.Next(bestMoves.Count)];
+            return bestMoves.Contains(4) ? 4 : bestMoves[0];
         }
 
         private static int Minimax(char[] cells, bool isMaximizing, int depth)
