@@ -235,6 +235,20 @@
   align-self: flex-start;
 }
 
+.poll-feed-sort-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.poll-feed-sort-label .poll-select {
+  width: auto;
+  min-width: 180px;
+}
+
 .poll-status-tab {
   padding: 6px 14px;
   border: none;

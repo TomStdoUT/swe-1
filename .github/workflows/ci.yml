@@ -30,6 +30,11 @@ jobs:
       - name: Build solution
         run: dotnet build PollSystem.Tests/PollSystem.Tests.csproj --configuration Release --no-restore
 
+      - name: Verify .NET formatting
+        run: |
+          dotnet format whitespace backend/swe-1.csproj --no-restore --verify-no-changes
+          dotnet format whitespace PollSystem.Tests/PollSystem.Tests.csproj --no-restore --verify-no-changes
+
       - name: Run unit and integration tests with coverage
         run: >
           dotnet test PollSystem.Tests/PollSystem.Tests.csproj
